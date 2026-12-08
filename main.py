@@ -92,3 +92,11 @@ def delete_task(task_id: int):
         status_code=404,
         detail="Task not found"
     )
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "TaskFlow API",
+        "version": "0.1.0"
+    }
