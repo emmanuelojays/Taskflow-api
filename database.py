@@ -1,20 +1,35 @@
+import os
 import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
 
-connection = sqlite3.connect("taskflow.db")
-
-cursor = connection.cursor()
-
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS tasks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        description TEXT DEFAULT '',
-        completed INTEGER NOT NULL DEFAULT 0
+DB_PATH = Path(
+    os.getenv(
+        "TASKFLOW_DB_PATH",
+        str(Path(__file__).with_name("taskflow.db"))
     )
-""")
+)
 
-connection.commit()
 
-connection.close()
+@contextmanager
+def get_db():
+    connection = sqlite3.connect(DB_PATH)
+    connection.row_factory = sqlite3.Row
 
-print("Tasks table created successfully")
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
+
+def init_db():
+    with get_db() as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                completed INTEGER NOT NULL DEFAULT 0
+            )
+        """)
